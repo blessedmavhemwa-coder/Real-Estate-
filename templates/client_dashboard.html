@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard - Mavhemwa Real Estate{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>My Dashboard</h1>
+    <p>Welcome back, {{ current_user.username }}!</p>
+    
+    <div class="row">
+        <!-- My Appointments -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-calendar"></i> My Appointments</h5>
+                </div>
+                <div class="card-body">
+                    {% if appointments %}
+                        {% for appointment in appointments %}
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <h6>{{ appointment.appointment_type }} - 
+                                            <a href="{{ url_for('property_detail', property_id=appointment.listing.property_id) }}">
+                                                {{ appointment.listing.property.address }}
+                                            </a>
+                                        </h6>
+                                        <p class="mb-1">
+                                            <strong>Date:</strong> {{ appointment.appointment_date.strftime('%Y-%m-%d') }} at {{ appointment.appointment_time.strftime('%H:%M') }}<br>
+                                            <strong>Agent:</strong> {{ appointment.agent.full_name() }}<br>
+                                            <strong>Status:</strong> 
+                                            <span class="badge bg-{{ 'success' if appointment.status == 'Scheduled' else 'warning' if appointment.status == 'Completed' else 'danger' }}">
+                                                {{ appointment.status }}
+                                            </span>
+                                        </p>
+                                    </div>
+                                    <div class="col-md-4 text-end">
+                                        {% if appointment.status == 'Scheduled' %}
+                                        <button class="btn btn-sm btn-danger" onclick="cancelAppointment({{ appointment.appointment_id }})">
+                                            Cancel
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">You have no appointments scheduled.</p>
+                        <a href="{{ url_for('properties') }}" class="btn btn-primary">Browse Properties</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="col-md-4">
+            <!-- Client Profile -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-person"></i> My Profile</h5>
+                </div>
+                <div class="card-body">
+                    {% if client %}
+                        <p><strong>Name:</strong> {{ client.full_name() }}</p>
+                        <p><strong>Email:</strong> {{ client.email }}</p>
+                        <p><strong>Phone:</strong> {{ client.phone }}</p>
+                        <p><strong>Type:</strong> {{ client.client_type }}</p>
+                        {% if client.budget_min and client.budget_max %}
+                        <p><strong>Budget:</strong> ${{ "{:,.0f}".format(client.budget_min) }} - ${{ "{:,.0f}".format(client.budget_max) }}</p>
+                        {% endif %}
+                        <a href="#" class="btn btn-outline-primary btn-sm">Edit Profile</a>
+                    {% else %}
+                        <p>Complete your client profile to get personalized recommendations.</p>
+                        <a href="#" class="btn btn-primary">Complete Profile</a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Saved Searches -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-bookmark"></i> Saved Searches</h5>
+                </div>
+                <div class="card-body">
+                    {% if saved_searches %}
+                        {% for search in saved_searches %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>{{ search.name }}</span>
+                            <a href="{{ search.url }}" class="btn btn-sm btn-outline-primary">View</a>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">No saved searches</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Favorite Properties -->
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="bi bi-heart"></i> Favorite Properties</h5>
+                </div>
+                <div class="card-body">
+                    {% if favorite_properties %}
+                        {% for prop in favorite_properties %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <strong>{{ prop.address[:20] }}...</strong><br>
+                                <small>{{ prop.city }}</small>
+                            </div>
+                            <a href="{{ url_for('property_detail', property_id=prop.property_id) }}" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-heart-fill"></i>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">No favorite properties yet</p>
+                        <a href="{{ url_for('properties') }}" class="btn btn-outline-primary">Browse Properties</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function cancelAppointment(appointmentId) {
+        if (confirm('Are you sure you want to cancel this appointment?')) {
+            window.location.href = '/appointment/cancel/' + appointmentId;
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Create Listing - Real Estate Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="bi bi-tag"></i> Create Listing for {{ property.address[:30] }}...</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ request.url }}">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            <label for="listing_type" class="form-label">Listing Type *</label>
+                            {{ form.listing_type(class="form-select") }}
+                            {% if form.listing_type.errors %}
+                                {% for error in form.listing_type.errors %}
+                                    <small class="text-danger">{{ error }}</small>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="list_price" class="form-label">List Price *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                {{ form.list_price(class="form-control", type="number", step="0.01", min="0", placeholder="Enter price") }}
+                            </div>
+                            {% if form.list_price.errors %}
+                                {% for error in form.list_price.errors %}
+                                    <small class="text-danger">{{ error }}</small>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="listing_date" class="form-label">Listing Date *</label>
+                            {{ form.listing_date(class="form-control", type="date") }}
+                            {% if form.listing_date.errors %}
+                                {% for error in form.listing_date.errors %}
+                                    <small class="text-danger">{{ error }}</small>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="commission_percentage" class="form-label">Commission Percentage (%)</label>
+                            {{ form.commission_percentage(class="form-control", type="number", step="0.1", min="0.5", max="10", placeholder="Enter commission %") }}
+                            <small class="text-muted">Default agent commission rate will be used if not specified</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="marketing_description" class="form-label">Marketing Description</label>
+                            {{ form.marketing_description(class="form-control", rows="5", placeholder="Enter marketing description") }}
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i>
+                            <strong>Property Summary:</strong><br>
+                            Address: {{ property.address }}<br>
+                            Type: {{ property.property_type }}<br>
+                            Area: {{ property.square_metres }} m²<br>
+                            Bedrooms: {{ property.bedrooms or 'N/A' }}<br>
+                            Bathrooms: {{ property.bathrooms or 'N/A' }}
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Create Listing
+                            </button>
+                            <a href="{{ url_for('property_detail', property_id=property.property_id) }}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Back to Property
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

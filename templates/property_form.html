@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - Mavhemwa Real Estate {% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-building"></i> {{ title }}</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ request.url }}">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label for="address" class="form-label">Address *</label>
+                                {{ form.address(class="form-control", placeholder="Street address") }}
+                                {% if form.address.errors %}
+                                    {% for error in form.address.errors %}
+                                        <small class="text-danger">{{ error }}</small>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="city" class="form-label">City *</label>
+                                {{ form.city(class="form-control", placeholder="City") }}
+                                {% if form.city.errors %}
+                                    {% for error in form.city.errors %}
+                                        <small class="text-danger">{{ error }}</small>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="state" class="form-label">State *</label>
+                                {{ form.state(class="form-control", placeholder="State") }}
+                                {% if form.state.errors %}
+                                    {% for error in form.state.errors %}
+                                        <small class="text-danger">{{ error }}</small>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="zip_code" class="form-label">ZIP Code *</label>
+                                {{ form.zip_code(class="form-control", placeholder="ZIP code") }}
+                                {% if form.zip_code.errors %}
+                                    {% for error in form.zip_code.errors %}
+                                        <small class="text-danger">{{ error }}</small>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="property_type" class="form-label">Property Type *</label>
+                                {{ form.property_type(class="form-select") }}
+                                {% if form.property_type.errors %}
+                                    {% for error in form.property_type.errors %}
+                                        <small class="text-danger">{{ error }}</small>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="status" class="form-label">Status</label>
+                                {{ form.status(class="form-select") }}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="bedrooms" class="form-label">Bedrooms</label>
+                                {{ form.bedrooms(class="form-control", type="number", min="0", placeholder="Number of bedrooms") }}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="bathrooms" class="form-label">Bathrooms</label>
+                                {{ form.bathrooms(class="form-control", type="number", step="0.5", min="0", placeholder="Number of bathrooms") }}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="square_metres" class="form-label">Square Meters</label>
+                                {{ form.square_metres(class="form-control", type="number", min="1", placeholder="Total area in m²") }}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="lot_size" class="form-label">Lot Size (m²)</label>
+                                {{ form.lot_size(class="form-control", type="number", step="0.1", min="0", placeholder="Lot size in m²") }}
+                                {% if form.lot_size.errors %}
+                                    {% for error in form.lot_size.errors %}
+                                        <small class="text-danger">{{ error }}</small>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="year_built" class="form-label">Year Built</label>
+                                {{ form.year_built(class="form-control", type="number", min="1800", max="2025", placeholder="Year built") }}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="parking_spaces" class="form-label">Parking Spaces</label>
+                                {{ form.parking_spaces(class="form-control", type="number", min="0", placeholder="Number of parking spaces") }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            {{ form.description(class="form-control", rows="5", placeholder="Property description") }}
+                        </div>
+
+                        <!-- Features Section -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0">Features & Amenities</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="central_air" id="central_air"
+                                                {% if property and property.get_features_dict().get('central_air') %}checked{% endif %}>
+                                            <label class="form-check-label" for="central_air">Central Air</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="fireplace" id="fireplace"
+                                                {% if property and property.get_features_dict().get('fireplace') %}checked{% endif %}>
+                                            <label class="form-check-label" for="fireplace">Fireplace</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="pool" id="pool"
+                                                {% if property and property.get_features_dict().get('pool') %}checked{% endif %}>
+                                            <label class="form-check-label" for="pool">Swimming Pool</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="basement" id="basement"
+                                                {% if property and property.get_features_dict().get('basement') %}checked{% endif %}>
+                                            <label class="form-check-label" for="basement">Basement</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="furnished" id="furnished"
+                                                {% if property and property.get_features_dict().get('furnished') %}checked{% endif %}>
+                                            <label class="form-check-label" for="furnished">Furnished</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="balcony" id="balcony"
+                                                {% if property and property.get_features_dict().get('balcony') %}checked{% endif %}>
+                                            <label class="form-check-label" for="balcony">Balcony</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="elevator" id="elevator"
+                                                {% if property and property.get_features_dict().get('elevator') %}checked{% endif %}>
+                                            <label class="form-check-label" for="elevator">Elevator</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="security" id="security"
+                                                {% if property and property.get_features_dict().get('security') %}checked{% endif %}>
+                                            <label class="form-check-label" for="security">Security System</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Save Property
+                            </button>
+                            <a href="{{ url_for('properties') }}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

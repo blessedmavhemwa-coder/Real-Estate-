@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block title %}{{ property.address }} - Property Details{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Property Images (Carousel) -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div id="propertyCarousel" class="carousel slide" data-bs-ride="carousel">
+                <div class="carousel-inner">
+                    <div class="carousel-item active">
+                        <img src="{{ url_for('static', filename='images/property-placeholder.jpg') }}" class="d-block w-100" alt="Property" style="height: 400px; object-fit: cover;">
+                    </div>
+                    <div class="carousel-item">
+                        <img src="{{ url_for('static', filename='images/property-placeholder-2.jpg') }}" class="d-block w-100" alt="Property" style="height: 400px; object-fit: cover;">
+                    </div>
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#propertyCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Previous</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#propertyCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Next</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h2>{{ property.address }}</h2>
+                    <p class="text-muted">
+                        <i class="bi bi-geo-alt"></i> {{ property.city }}, {{ property.state }} {{ property.zip_code }}
+                    </p>
+                    
+                    {% set listing = property.get_current_listing() %}
+                    {% if listing %}
+                    <div class="alert alert-info">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <h3 class="mb-0">${{ "{:,.0f}".format(listing.list_price) }}</h3>
+                                <span class="badge bg-primary">{{ listing.listing_type }}</span>
+                                {% if listing.listing_type == 'Rent' %}<small class="text-muted"> per month</small>{% endif %}
+                            </div>
+                            <div class="col-md-6 text-md-end">
+                                <small class="text-muted">
+                                    <i class="bi bi-calendar"></i> Listed: {{ listing.listing_date.strftime('%b %d, %Y') }}<br>
+                                    <i class="bi bi-clock"></i> {{ listing.days_on_market() }} days on market
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Key Features Grid -->
+                    <div class="row mt-4">
+                        <div class="col-md-4 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-grid display-6"></i>
+                                    <h5>{{ property.square_metres }} m²</h5>
+                                    <small>Living Area</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-person display-6"></i>
+                                    <h5>{{ property.bedrooms or '0' }}</h5>
+                                    <small>Bedrooms</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-droplet display-6"></i>
+                                    <h5>{{ property.bathrooms or '0' }}</h5>
+                                    <small>Bathrooms</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-pencil display-6"></i>
+                                    <h5>{{ property.lot_size }} m²</h5>
+                                    <small>Lot Size</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-calendar display-6"></i>
+                                    <h5>{{ property.year_built or 'N/A' }}</h5>
+                                    <small>Year Built</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-car-front display-6"></i>
+                                    <h5>{{ property.parking_spaces or '0' }}</h5>
+                                    <small>Parking Spaces</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Description -->
+                    <h4 class="mt-4">Description</h4>
+                    <p>{{ property.description or 'No description available.' }}</p>
+                    
+                    <!-- Features -->
+                    {% set features = property.get_features_dict() %}
+                    {% if features %}
+                    <h4 class="mt-4">Features & Amenities</h4>
+                    <div class="row">
+                        {% for feature, value in features.items() %}
+                        <div class="col-md-4 mb-2">
+                            <p>
+                                {% if value %}
+                                <i class="bi bi-check-circle-fill text-success"></i>
+                                {% else %}
+                                <i class="bi bi-x-circle-fill text-danger"></i>
+                                {% endif %}
+                                {{ feature.replace('_', ' ').title() }}
+                            </p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Map -->
+                    <h4 class="mt-4">Location</h4>
+                    <div class="ratio ratio-16x9">
+                        <iframe
+                            src="https://www.google.com/maps/embed/v1/place?key=YOUR_API_KEY&q={{ property.address }},{{ property.city }},{{ property.state }}"
+                            allowfullscreen>
+                        </iframe>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="col-md-4">
+            <!-- Listing Agent Card -->
+            {% if listing and listing.agent %}
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-person-badge"></i> Listing Agent</h5>
+                </div>
+                <div class="card-body text-center">
+                    <i class="bi bi-person-circle display-1 text-primary"></i>
+                    <h4 class="mt-2">{{ listing.agent.full_name() }}</h4>
+                    <p class="text-muted">{{ listing.agent.specialization or 'Real Estate Agent' }}</p>
+                    
+                    <hr>
+                    
+                    <div class="text-start">
+                        <p><i class="bi bi-envelope"></i> {{ listing.agent.email }}</p>
+                        <p><i class="bi bi-telephone"></i> {{ listing.agent.phone }}</p>
+                        <p><i class="bi bi-calendar"></i> Agent since {{ listing.agent.hire_date.year }}</p>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <a href="mailto:{{ listing.agent.email }}" class="btn btn-outline-primary mb-2">
+                            <i class="bi bi-envelope"></i> Email Agent
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Schedule Appointment Card -->
+            {% if listing %}
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-calendar-plus"></i> Schedule a Visit</h5>
+                </div>
+                <div class="card-body">
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.role == 'client' %}
+                        <form action="{{ url_for('schedule_appointment', listing_id=listing.listing_id) }}" method="GET">
+                            <div class="mb-3">
+                                <label class="form-label">Select Date</label>
+                                <input type="date" class="form-control" name="date" min="{{ now().strftime('%Y-%m-%d') }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Select Time</label>
+                                <select class="form-select" name="time" required>
+                                    <option value="09:00">9:00 AM</option>
+                                    <option value="10:00">10:00 AM</option>
+                                    <option value="11:00">11:00 AM</option>
+                                    <option value="13:00">1:00 PM</option>
+                                    <option value="14:00">2:00 PM</option>
+                                    <option value="15:00">3:00 PM</option>
+                                    <option value="16:00">4:00 PM</option>
+                                </select>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-calendar-check"></i> Schedule Showing
+                                </button>
+                            </div>
+                        </form>
+                        {% elif current_user.role in ['admin', 'agent'] %}
+                        <div class="alert alert-info">
+                            <p>You are logged in as an agent/admin. Schedule appointments as a client to book viewings.</p>
+                        </div>
+                        {% endif %}
+                    {% else %}
+                        <p class="text-center">Please login to schedule a viewing</p>
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('login') }}" class="btn btn-primary">Login</a>
+                            <a href="{{ url_for('register') }}" class="btn btn-outline-primary">Register</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Property Actions (for agents/admins) -->
+            {% if current_user.is_authenticated and current_user.role in ['admin', 'agent'] %}
+            <div class="card mb-4">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="bi bi-gear"></i> Property Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('edit_property', property_id=property.property_id) }}" class="btn btn-warning">
+                            <i class="bi bi-pencil"></i> Edit Property
+                        </a>
+                        {% if not current_listing %}
+                        <a href="{{ url_for('create_listing', property_id=property.property_id) }}" class="btn btn-success">
+                            <i class="bi bi-tag"></i> Create Listing
+                        </a>
+                        {% endif %}
+                        <!-- Fixed Delete Button - Now uses a form for POST request -->
+                        <form action="{{ url_for('delete_property', property_id=property.property_id) }}" method="POST" style="display: inline;">
+                            <button type="button" class="btn btn-danger w-100" onclick="confirmDelete(this.form)">
+                                <i class="bi bi-trash"></i> Delete Property
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <script>
+                function confirmDelete(form) {
+                if (confirm('Are you sure you want to delete this property? This action cannot be undone. All associated listings and appointments will also be deleted.')) {
+                form.submit();
+                }
+                }
+            </script>
+            {% endif %}
+            
+            <!-- Similar Properties -->
+            {% if similar_properties %}
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-house"></i> Similar Properties</h5>
+                </div>
+                <div class="card-body">
+                    {% for prop in similar_properties %}
+                    <div class="mb-3">
+                        <a href="{{ url_for('property_detail', property_id=prop.property_id) }}" class="text-decoration-none">
+                            <div class="d-flex align-items-center">
+                                <img src="{{ url_for('static', filename='images/property-placeholder.jpg') }}" class="rounded me-2" width="50" height="50" style="object-fit: cover;">
+                                <div>
+                                    <strong>{{ prop.address[:20] }}...</strong><br>
+                                    <small class="text-muted">
+                                        {{ prop.square_metres }} m² | 
+                                        {% if prop.get_current_listing() %}
+                                            ${{ "{:,.0f}".format(prop.get_current_listing().list_price) }}
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                        </a>
+                        {% if not loop.last %}<hr class="my-2">{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add this to your Flask app context processor
+    function now() {
+        return new Date();
+    }
+</script>
+{% endblock %}

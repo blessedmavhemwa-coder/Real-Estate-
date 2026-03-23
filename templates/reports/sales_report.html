@@ -1,0 +1,615 @@
+{% extends "base.html" %}
+
+{% block title %}Sales Report - Real Estate Management System{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.css">
+<style>
+    .sales-card {
+        transition: transform 0.2s;
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .sales-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+    .summary-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+        margin-bottom: 0;
+    }
+    .summary-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .trend-up {
+        color: #28a745;
+        font-weight: bold;
+    }
+    .trend-down {
+        color: #dc3545;
+        font-weight: bold;
+    }
+    .table-sales {
+        font-size: 0.95rem;
+    }
+    .table-sales th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Header with navigation -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1><i class="bi bi-graph-up text-primary"></i> Sales Report</h1>
+                <div>
+                    <a href="{{ url_for('reports') }}" class="btn btn-outline-secondary me-2">
+                        <i class="bi bi-arrow-left"></i> Back to Reports
+                    </a>
+                    <a href="{{ url_for('reports_export', report_type='sales') }}" class="btn btn-success">
+                        <i class="bi bi-download"></i> Export CSV
+                    </a>
+                </div>
+            </div>
+            <p class="lead text-muted">Sales performance analysis and revenue trends</p>
+        </div>
+    </div>
+
+    <!-- Date Range Filter -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-calendar-range"></i> Date Range</h5>
+                </div>
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('reports_sales') }}" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Period</label>
+                            <select name="period" class="form-select">
+                                <option value="week" {% if period == 'week' %}selected{% endif %}>Last 7 Days</option>
+                                <option value="month" {% if period == 'month' %}selected{% endif %}>Last 30 Days</option>
+                                <option value="quarter" {% if period == 'quarter' %}selected{% endif %}>Last 90 Days</option>
+                                <option value="year" {% if period == 'year' %}selected{% endif %}>Last Year</option>
+                                <option value="custom" {% if period == 'custom' %}selected{% endif %}>Custom Range</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" name="start_date" class="form-control" value="{{ start_date if start_date else '' }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">End Date</label>
+                            <input type="date" name="end_date" class="form-control" value="{{ end_date if end_date else '' }}">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i> Apply Filter
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card sales-card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Total Transactions</h6>
+                            <p class="summary-value">{{ summary.total_transactions }}</p>
+                        </div>
+                        <i class="bi bi-calculator display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card sales-card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Total Revenue</h6>
+                            <p class="summary-value">${{ "{:,.0f}".format(summary.total_revenue) }}</p>
+                        </div>
+                        <i class="bi bi-cash-stack display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card sales-card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Total Commission</h6>
+                            <p class="summary-value">${{ "{:,.0f}".format(summary.total_commission) }}</p>
+                        </div>
+                        <i class="bi bi-piggy-bank display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card sales-card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Avg Sale Price</h6>
+                            <p class="summary-value">${{ "{:,.0f}".format(summary.avg_sale_price) }}</p>
+                        </div>
+                        <i class="bi bi-bar-chart display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Stats Row -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="bi bi-people"></i> Client & Agent Activity</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <h3>{{ summary.active_agents }}</h3>
+                            <small class="text-muted">Active Agents</small>
+                        </div>
+                        <div class="col-6">
+                            <h3>{{ summary.unique_clients }}</h3>
+                            <small class="text-muted">Unique Clients</small>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between">
+                            <span>Transactions per Agent:</span>
+                            <strong>{{ "%.1f"|format(summary.total_transactions / summary.active_agents) if summary.active_agents and summary.active_agents > 0 else 0 }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-graph-up-arrow"></i> Period Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6">
+                            <small>Period:</small>
+                            <h6>{{ start_date }} to {{ end_date }}</h6>
+                        </div>
+                        <div class="col-6">
+                            <small>Days:</small>
+                            <h6>{{ (end_date - start_date).days if start_date and end_date else 0 }} days</h6>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <small>Daily Average:</small>
+                        <h6>${{ "{:,.0f}".format(summary.total_revenue / ((end_date - start_date).days if start_date and end_date else 30)) if summary.total_revenue else 0 }}</h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Sales Chart -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-calendar-day"></i> Daily Sales Trend</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="dailySalesChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <!-- Sales by Property Type -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Sales by Property Type</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="propertyTypeChart" height="200"></canvas>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Count</th>
+                                    <th>Total</th>
+                                    <th>Avg Price</th>
+                                    <th>Commission</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for type in sales_by_type %}
+                                <tr>
+                                    <td><strong>{{ type[0] }}</strong></td>
+                                    <td>{{ type[1] }}</td>
+                                    <td>${{ "{:,.0f}".format(type[2]) }}</td>
+                                    <td>${{ "{:,.0f}".format(type[3]) }}</td>
+                                    <td class="text-success">${{ "{:,.0f}".format(type[4]) }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center">No data available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales by Agent -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Top Agents by Volume</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="agentChart" height="200"></canvas>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Agent</th>
+                                    <th>Deals</th>
+                                    <th>Volume</th>
+                                    <th>Commission</th>
+                                    <th>Avg Deal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for agent in sales_by_agent[:5] %}
+                                <tr>
+                                    <td>{{ agent[1] }}</td>
+                                    <td>{{ agent[2] }}</td>
+                                    <td>${{ "{:,.0f}".format(agent[3]) }}</td>
+                                    <td class="text-success">${{ "{:,.0f}".format(agent[4]) }}</td>
+                                    <td>${{ "{:,.0f}".format(agent[5]) if agent[5] else 0 }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center">No data available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Sales Table -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="bi bi-table"></i> Daily Sales Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover table-sales">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Transactions</th>
+                                    <th>Total Sales</th>
+                                    <th>Commission</th>
+                                    <th>Avg per Transaction</th>
+                                    <th>Daily Trend</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for day in daily_sales %}
+                                <tr>
+                                    <td><strong>{{ day[0] }}</strong></td>
+                                    <td>{{ day[1] }}</td>
+                                    <td class="text-primary">${{ "{:,.0f}".format(day[2]) }}</td>
+                                    <td class="text-success">${{ "{:,.0f}".format(day[3]) }}</td>
+                                    <td>${{ "{:,.0f}".format(day[2]/day[1] if day[1] and day[1] > 0 else 0) }}</td>
+                                    <td>
+                                        {% if not loop.last %}
+                                            {% set next_day = daily_sales[loop.index] %}
+                                            {% if next_day[2] > day[2] %}
+                                                <span class="trend-up"><i class="bi bi-arrow-up"></i> +{{ "%.1f"|format((next_day[2] - day[2]) / day[2] * 100 if day[2] and day[2] > 0 else 0) }}%</span>
+                                            {% elif next_day[2] < day[2] %}
+                                                <span class="trend-down"><i class="bi bi-arrow-down"></i> {{ "%.1f"|format((next_day[2] - day[2]) / day[2] * 100 if day[2] and day[2] > 0 else 0) }}%</span>
+                                            {% else %}
+                                                <span class="text-muted"><i class="bi bi-dash"></i> 0%</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">Latest</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-4">
+                                        <i class="bi bi-exclamation-circle display-4 text-muted"></i>
+                                        <p class="mt-2">No sales data available for the selected period</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="table-dark">
+                                <tr>
+                                    <th>Total/Average</th>
+                                    <th>{{ daily_sales|sum(attribute='1') if daily_sales else 0 }}</th>
+                                    <th>${{ "{:,.0f}".format(daily_sales|sum(attribute='2') if daily_sales else 0) }}</th>
+                                    <th>${{ "{:,.0f}".format(daily_sales|sum(attribute='3') if daily_sales else 0) }}</th>
+                                    <th>${{ "{:,.0f}".format((daily_sales|sum(attribute='2') / daily_sales|sum(attribute='1')) if daily_sales and daily_sales|sum(attribute='1') > 0 else 0) }}</th>
+                                    <th></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Insights -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="bi bi-lightbulb"></i> Sales Insights</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex">
+                                <i class="bi bi-calendar-check-fill text-primary me-3 fs-1"></i>
+                                <div>
+                                    <h6>Best Sales Day</h6>
+                                    <p class="mb-0">
+                                        {% if daily_sales %}
+                                            {% set best_day = {'date': '', 'sales': 0} %}
+                                            {% for day in daily_sales %}
+                                                {% if day[2] > best_day.sales %}
+                                                    {% set best_day = {'date': day[0], 'sales': day[2]} %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            <strong>{{ best_day.date }}</strong> with
+                                            ${{ "{:,.0f}".format(best_day.sales) }}
+                                        {% else %}
+                                            No data available
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex">
+                                <i class="bi bi-trophy-fill text-warning me-3 fs-1"></i>
+                                <div>
+                                    <h6>Top Property Type</h6>
+                                    <p class="mb-0">
+                                        {% if sales_by_type %}
+                                            {% set best_type = {'name': '', 'total': 0} %}
+                                            {% for type in sales_by_type %}
+                                                {% if type[2] > best_type.total %}
+                                                    {% set best_type = {'name': type[0], 'total': type[2]} %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            <strong>{{ best_type.name }}</strong> with
+                                            ${{ "{:,.0f}".format(best_type.total) }}
+                                        {% else %}
+                                            No data available
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex">
+                                <i class="bi bi-star-fill text-info me-3 fs-1"></i>
+                                <div>
+                                    <h6>Top Agent</h6>
+                                    <p class="mb-0">
+                                        {% if sales_by_agent %}
+                                            {% set best_agent = {'name': '', 'volume': 0} %}
+                                            {% for agent in sales_by_agent %}
+                                                {% if agent[3] > best_agent.volume %}
+                                                    {% set best_agent = {'name': agent[1], 'volume': agent[3]} %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            <strong>{{ best_agent.name }}</strong> with
+                                            ${{ "{:,.0f}".format(best_agent.volume) }}
+                                        {% else %}
+                                            No data available
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Daily Sales Chart
+        const dailyCtx = document.getElementById('dailySalesChart').getContext('2d');
+
+        // Prepare data
+        const dates = {{ daily_sales|map(attribute='0')|list|tojson }};
+        const salesData = {{ daily_sales|map(attribute='2')|list|tojson }};
+        const commissionData = {{ daily_sales|map(attribute='3')|list|tojson }};
+
+        if (dates.length > 0) {
+            new Chart(dailyCtx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Sales Volume',
+                            data: salesData,
+                            borderColor: 'rgb(54, 162, 235)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            tension: 0.1,
+                            fill: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Commission',
+                            data: commissionData,
+                            borderColor: 'rgb(40, 167, 69)',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            tension: 0.1,
+                            fill: true,
+                            yAxisID: 'y'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Amount ($)'
+                            }
+                        }
+                    }
+                }
+            });
+        } else {
+            dailyCtx.font = "16px Arial";
+            dailyCtx.fillStyle = "#999";
+            dailyCtx.textAlign = "center";
+            dailyCtx.fillText("No daily sales data available", dailyCtx.canvas.width/2, 100);
+        }
+
+        // Property Type Chart
+        const typeCtx = document.getElementById('propertyTypeChart').getContext('2d');
+        const typeLabels = {{ sales_by_type|map(attribute='0')|list|tojson }};
+        const typeCounts = {{ sales_by_type|map(attribute='1')|list|tojson }};
+
+        if (typeLabels.length > 0) {
+            new Chart(typeCtx, {
+                type: 'pie',
+                data: {
+                    labels: typeLabels,
+                    datasets: [{
+                        data: typeCounts,
+                        backgroundColor: [
+                            'rgba(40, 167, 69, 0.8)',
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(255, 193, 7, 0.8)',
+                            'rgba(153, 102, 255, 0.8)',
+                            'rgba(255, 99, 132, 0.8)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 15
+                            }
+                        }
+                    }
+                }
+            });
+        } else {
+            typeCtx.font = "16px Arial";
+            typeCtx.fillStyle = "#999";
+            typeCtx.textAlign = "center";
+            typeCtx.fillText("No property type data available", typeCtx.canvas.width/2, 100);
+        }
+
+        // Agent Chart
+        const agentCtx = document.getElementById('agentChart').getContext('2d');
+        const agentLabels = {{ sales_by_agent[:5]|map(attribute='1')|list|tojson }};
+        const agentVolumes = {{ sales_by_agent[:5]|map(attribute='3')|list|tojson }};
+
+        if (agentLabels.length > 0) {
+            new Chart(agentCtx, {
+                type: 'bar',
+                data: {
+                    labels: agentLabels,
+                    datasets: [{
+                        label: 'Sales Volume',
+                        data: agentVolumes,
+                        backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                        borderColor: 'rgb(54, 162, 235)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Volume ($)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        } else {
+            agentCtx.font = "16px Arial";
+            agentCtx.fillStyle = "#999";
+            agentCtx.textAlign = "center";
+            agentCtx.fillText("No agent data available", agentCtx.canvas.width/2, 100);
+        }
+    });
+</script>
+{% endblock %}

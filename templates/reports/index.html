@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Reports Dashboard - Real Estate Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Reports Dashboard</h1>
+    <p class="lead">Comprehensive analytics and performance metrics</p>
+    
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-primary h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Total Properties</h6>
+                            <h2 class="mb-0">{{ stats.total_properties }}</h2>
+                        </div>
+                        <i class="bi bi-building display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-success h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Active Listings</h6>
+                            <h2 class="mb-0">{{ stats.active_listings }}</h2>
+                        </div>
+                        <i class="bi bi-tag display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-info h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Active Agents</h6>
+                            <h2 class="mb-0">{{ stats.total_agents }}</h2>
+                        </div>
+                        <i class="bi bi-people display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-white bg-warning h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Monthly Revenue</h6>
+                            <h2 class="mb-0">${{ "{:,.0f}".format(stats.monthly_revenue) }}</h2>
+                        </div>
+                        <i class="bi bi-cash-stack display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Stats Row -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">This Month's Performance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 text-center">
+                            <h3>{{ stats.monthly_transactions }}</h3>
+                            <small class="text-muted">Transactions</small>
+                        </div>
+                        <div class="col-6 text-center">
+                            <h3>${{ "{:,.0f}".format(stats.monthly_commission) }}</h3>
+                            <small class="text-muted">Commission Earned</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6">
+                            <a href="{{ url_for('reports_export', report_type='sales') }}" class="btn btn-outline-primary w-100 mb-2">
+                                <i class="bi bi-download"></i> Export Sales
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a href="{{ url_for('reports_export', report_type='agents') }}" class="btn btn-outline-success w-100 mb-2">
+                                <i class="bi bi-download"></i> Export Agents
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Categories -->
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Sales Reports</h5>
+                </div>
+                <div class="card-body">
+                    <p>Analyze sales performance, revenue trends, and commission data.</p>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Daily/Weekly/Monthly Sales
+                            <a href="{{ url_for('reports_sales') }}" class="btn btn-sm btn-primary">View</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Sales by Property Type
+                            <a href="{{ url_for('reports_sales') }}?view=type" class="btn btn-sm btn-primary">View</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Sales by Agent
+                            <a href="{{ url_for('reports_sales') }}?view=agent" class="btn btn-sm btn-primary">View</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-people"></i> Agent Performance</h5>
+                </div>
+                <div class="card-body">
+                    <p>Track agent productivity, conversion rates, and rankings.</p>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Agent Rankings
+                            <a href="{{ url_for('reports_agents') }}" class="btn btn-sm btn-success">View</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Monthly Performance
+                            <a href="{{ url_for('reports_agents') }}#monthly" class="btn btn-sm btn-success">View</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Top Performers
+                            <a href="{{ url_for('reports_agents') }}#top" class="btn btn-sm btn-success">View</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-building"></i> Property Reports</h5>
+                </div>
+                <div class="card-body">
+                    <p>Inventory analysis, market trends, and pricing insights.</p>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Inventory Summary
+                            <a href="{{ url_for('reports_properties') }}" class="btn btn-sm btn-info">View</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Price Analysis by City
+                            <a href="{{ url_for('reports_properties') }}#prices" class="btn btn-sm btn-info">View</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Market Trends
+                            <a href="{{ url_for('reports_properties') }}#trends" class="btn btn-sm btn-info">View</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0"><i class="bi bi-cash-stack"></i> Financial Reports</h5>
+                </div>
+                <div class="card-body">
+                    <p>Revenue analysis, commission breakdowns, and payment tracking.</p>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Monthly Financials
+                            <a href="{{ url_for('reports_financial') }}" class="btn btn-sm btn-warning">View</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Commission Analysis
+                            <a href="{{ url_for('reports_financial') }}#commission" class="btn btn-sm btn-warning">View</a>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            YoY Comparison
+                            <a href="{{ url_for('reports_financial') }}#yoy" class="btn btn-sm btn-warning">View</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Export Section -->
+    <div class="card mt-4">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0"><i class="bi bi-download"></i> Quick Export</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-2">
+                    <a href="{{ url_for('reports_export', report_type='sales') }}" class="btn btn-outline-primary w-100">
+                        <i class="bi bi-file-earmark-spreadsheet"></i> Sales Data
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="{{ url_for('reports_export', report_type='agents') }}" class="btn btn-outline-success w-100">
+                        <i class="bi bi-file-earmark-spreadsheet"></i> Agent Data
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <a href="{{ url_for('reports_export', report_type='properties') }}" class="btn btn-outline-info w-100">
+                        <i class="bi bi-file-earmark-spreadsheet"></i> Property Data
+                    </a>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <button class="btn btn-outline-secondary w-100" onclick="generatePDF()">
+                        <i class="bi bi-file-earmark-pdf"></i> Full Report (PDF)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function generatePDF() {
+        // This would integrate with a PDF generation library
+        alert('PDF generation feature coming soon! You can export individual reports as CSV.');
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Mavhemwa Real Estate {% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Analytics & Reports</h1>
+    
+    <!-- Report Filters -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Report Filters</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('reports') }}" class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Report Type</label>
+                    <select class="form-select" name="type">
+                        <option value="sales">Sales Report</option>
+                        <option value="agents">Agent Performance</option>
+                        <option value="properties">Property Analysis</option>
+                        <option value="market">Market Trends</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Date Range</label>
+                    <select class="form-select" name="range">
+                        <option value="30">Last 30 Days</option>
+                        <option value="90">Last 90 Days</option>
+                        <option value="180">Last 6 Months</option>
+                        <option value="365">Last Year</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" class="form-control" name="start_date">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">End Date</label>
+                    <input type="date" class="form-control" name="end_date">
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Generate Report</button>
+                    <button type="button" class="btn btn-success" onclick="exportReport()">
+                        <i class="bi bi-download"></i> Export
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Monthly Sales Chart -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Monthly Sales Volume</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="salesChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Sales Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label>Total Transactions</label>
+                        <h3>{{ monthly_sales|sum(attribute='transactions') if monthly_sales else 0 }}</h3>
+                    </div>
+                    <div class="mb-3">
+                        <label>Total Volume</label>
+                        <h3>${{ "{:,.0f}".format(monthly_sales|sum(attribute='volume') if monthly_sales else 0) }}</h3>
+                    </div>
+                    <div class="mb-3">
+                        <label>Total Commission</label>
+                        <h3>${{ "{:,.0f}".format(monthly_sales|sum(attribute='commission') if monthly_sales else 0) }}</h3>
+                    </div>
+                    <div>
+                        <label>Avg. Sale Price</label>
+                        <h3>${{ "{:,.0f}".format((monthly_sales|sum(attribute='volume') / monthly_sales|sum(attribute='transactions')) if monthly_sales and monthly_sales|sum(attribute='transactions') > 0 else 0) }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Agent Performance Table -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Top Performing Agents</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Agent Name</th>
+                        <th>Deals</th>
+                        <th>Sales Volume</th>
+                        <th>Commission</th>
+                        <th>Listings</th>
+                        <th>Avg. Deal Size</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for agent in agent_performance %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ agent[0] }}</td>
+                        <td>{{ agent[1] }}</td>
+                        <td>${{ "{:,.0f}".format(agent[2]) }}</td>
+                        <td>${{ "{:,.0f}".format(agent[3]) }}</td>
+                        <td>{{ agent[4] }}</td>
+                        <td>${{ "{:,.0f}".format(agent[2]/agent[1] if agent[1] > 0 else 0) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Property Type Analysis -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Property Type Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="propertyTypeChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Property Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Count</th>
+                                <th>Avg. m²</th>
+                                <th>Avg. Price</th>
+                                <th>Price/m²</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for type in property_types %}
+                            <tr>
+                                <td>{{ type[0] }}</td>
+                                <td>{{ type[1] }}</td>
+                                <td>{{ "{:,.0f}".format(type[2]) }} m²</td>
+                                <td>${{ "{:,.0f}".format(type[3]) }}</td>
+                                <td>${{ "{:,.0f}".format(type[3]/type[2] if type[2] > 0 else 0) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Sales Chart
+    const ctx1 = document.getElementById('salesChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'line',
+        data: {
+            labels: [{% for sale in monthly_sales %}'{{ sale[0] }}',{% endfor %}],
+            datasets: [{
+                label: 'Sales Volume ($)',
+                data: [{% for sale in monthly_sales %}{{ sale[2] }},{% endfor %}],
+                borderColor: 'rgb(75, 192, 192)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+    
+    // Property Type Chart
+    const ctx2 = document.getElementById('propertyTypeChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'pie',
+        data: {
+            labels: [{% for type in property_types %}'{{ type[0] }}',{% endfor %}],
+            datasets: [{
+                data: [{% for type in property_types %}{{ type[1] }},{% endfor %}],
+                backgroundColor: [
+                    'rgb(255, 99, 132)',
+                    'rgb(54, 162, 235)',
+                    'rgb(255, 205, 86)',
+                    'rgb(75, 192, 192)',
+                    'rgb(153, 102, 255)'
+                ]
+            }]
+        }
+    });
+    
+    function exportReport() {
+        window.location.href = '/reports/export?' + new URLSearchParams(new FormData(document.querySelector('form'))).toString();
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Real Estate Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Admin Dashboard</h1>
+    <p>Welcome back, {{ current_user.username }}!</p>
+
+    <!-- Statistics -->
+    <div class="row mt-4">
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card bg-primary text-white">
+                <div class="card-body">
+                    <h5><i class="bi bi-people"></i> Total Users</h5>
+                    <h2>{{ total_users }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card bg-success text-white">
+                <div class="card-body">
+                    <h5><i class="bi bi-building"></i> Properties</h5>
+                    <h2>{{ total_properties }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card bg-info text-white">
+                <div class="card-body">
+                    <h5><i class="bi bi-cash-stack"></i> Transactions</h5>
+                    <h2>{{ total_transactions }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card bg-warning text-white">
+                <div class="card-body">
+                    <h5><i class="bi bi-coin"></i> Total Commission</h5>
+                    <h2>${{ "{:,.0f}".format(total_commission) }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Recent Transactions -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Recent Transactions</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Property</th>
+                                <th>Agent</th>
+                                <th>Price</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in recent_transactions %}
+                            <tr>
+                                <td>{{ transaction.transaction_date.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <a href="{{ url_for('property_detail', property_id=transaction.listing.property_id) }}">
+                                        {{ transaction.listing.property.address[:20] }}...
+                                    </a>
+                                </td>
+                                <td>{{ transaction.agent.full_name() }}</td>
+                                <td>${{ "{:,.0f}".format(transaction.sale_price) }}</td>
+                                <td>
+                                    <span class="badge bg-success">{{ transaction.status }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Property Types Distribution -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Property Types</h5>
+                </div>
+                <div class="card-body">
+                    {% for type in property_types %}
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between">
+                            <span>{{ type[0] }}</span>
+                            <span class="badge bg-primary">{{ type[1] }}</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar" role="progressbar" style="width: {{ (type[1] / total_properties * 100)|int }}%">
+                                {{ (type[1] / total_properties * 100)|int }}%
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Reports & Analytics Section - FIXED ENDPOINT NAMES -->
+            <div class="card mt-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Reports & Analytics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('reports') }}" class="btn btn-outline-primary">
+                            <i class="bi bi-bar-chart"></i> Reports Dashboard
+                        </a>
+                        <a href="{{ url_for('reports_sales') }}" class="btn btn-outline-success">
+                            <i class="bi bi-graph-up"></i> Sales Report
+                        </a>
+                        <a href="{{ url_for('reports_agents') }}" class="btn btn-outline-info">
+                            <i class="bi bi-people"></i> Agent Performance
+                        </a>
+                        <a href="{{ url_for('reports_properties') }}" class="btn btn-outline-warning">
+                            <i class="bi bi-building"></i> Property Report
+                        </a>
+                        <a href="{{ url_for('reports_financial') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-cash-stack"></i> Financial Report
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card mt-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('add_property') }}" class="btn btn-outline-primary">
+                            <i class="bi bi-plus-circle"></i> Add Property
+                        </a>
+                        <a href="{{ url_for('reports_export', report_type='sales') }}" class="btn btn-outline-success">
+                            <i class="bi bi-download"></i> Export Sales Data
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

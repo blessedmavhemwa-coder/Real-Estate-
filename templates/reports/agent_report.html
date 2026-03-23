@@ -1,0 +1,648 @@
+{% extends "base.html" %}
+
+{% block title %}Agent Performance Report - Real Estate Management System{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.css">
+<style>
+    .agent-card {
+        transition: transform 0.2s;
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .agent-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+    .summary-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+        margin-bottom: 0;
+    }
+    .summary-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .rank-badge {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+    }
+    .rank-1 { background-color: gold; color: #212529; }
+    .rank-2 { background-color: silver; color: #212529; }
+    .rank-3 { background-color: #cd7f32; color: white; }
+    .rank-other { background-color: #6c757d; color: white; }
+    
+    .performance-indicator {
+        height: 8px;
+        border-radius: 4px;
+        margin-top: 5px;
+    }
+    .indicator-high {
+        background: linear-gradient(90deg, #28a745, #20c997);
+    }
+    .indicator-medium {
+        background: linear-gradient(90deg, #ffc107, #fd7e14);
+    }
+    .indicator-low {
+        background: linear-gradient(90deg, #dc3545, #c82333);
+    }
+    .table-agent {
+        font-size: 0.9rem;
+    }
+    .table-agent th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    .conversion-badge {
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .conversion-high {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    .conversion-medium {
+        background-color: #fff3cd;
+        color: #856404;
+    }
+    .conversion-low {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Header with navigation -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1><i class="bi bi-people text-success"></i> Agent Performance Report</h1>
+                <div>
+                    <a href="{{ url_for('reports') }}" class="btn btn-outline-secondary me-2">
+                        <i class="bi bi-arrow-left"></i> Back to Reports
+                    </a>
+                    <a href="{{ url_for('reports_export', report_type='agents') }}" class="btn btn-success">
+                        <i class="bi bi-download"></i> Export CSV
+                    </a>
+                </div>
+            </div>
+            <p class="lead text-muted">Comprehensive agent performance analysis and rankings</p>
+        </div>
+    </div>
+
+    <!-- Key Agent Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card agent-card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Total Agents</h6>
+                            <p class="summary-value">{{ agents_data|length if agents_data else 0 }}</p>
+                            <small>Active: {{ agents_data|selectattr('status', 'equalto', 'Active')|list|length }}</small>
+                        </div>
+                        <i class="bi bi-person-badge display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card agent-card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Total Sales</h6>
+                            <p class="summary-value">${{ "{:,.0f}".format(agents_data|sum(attribute='total_sales') if agents_data else 0) }}</p>
+                            <small>From {{ agents_data|sum(attribute='total_deals') if agents_data else 0 }} deals</small>
+                        </div>
+                        <i class="bi bi-cash-stack display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card agent-card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Total Commission</h6>
+                            <p class="summary-value">${{ "{:,.0f}".format(agents_data|sum(attribute='total_commission') if agents_data else 0) }}</p>
+                            <small>Avg per agent: ${{ "{:,.0f}".format((agents_data|sum(attribute='total_commission') / agents_data|length) if agents_data and agents_data|length > 0 else 0) }}</small>
+                        </div>
+                        <i class="bi bi-piggy-bank display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card agent-card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Avg Conversion</h6>
+                            <p class="summary-value">{{ "%.1f"|format((agents_data|sum(attribute='conversion_rate') / agents_data|length) if agents_data and agents_data|length > 0 else 0) }}%</p>
+                            <small>Listings to Sales</small>
+                        </div>
+                        <i class="bi bi-graph-up-arrow display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Performers and Monthly Trend -->
+    <div class="row mb-4">
+        <div class="col-md-5 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-trophy"></i> Top Performers This Month</h5>
+                </div>
+                <div class="card-body">
+                    {% if top_performers %}
+                        {% for performer in top_performers %}
+                        <div class="d-flex align-items-center mb-3 p-2 {% if loop.index == 1 %}bg-warning bg-opacity-10 rounded{% endif %}">
+                            <div class="rank-badge rank-{{ loop.index }} me-3">{{ loop.index }}</div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-0">{{ performer.agent_name }}</h6>
+                                <small class="text-muted">{{ performer.deals }} deals this month</small>
+                            </div>
+                            <div class="text-end">
+                                <strong class="text-success">${{ "{:,.0f}".format(performer.volume) }}</strong>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-center py-4">No performer data available this month</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-7 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Monthly Performance Trend</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="monthlyTrendChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Agent Performance Table -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="bi bi-table"></i> Agent Performance Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover table-agent">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Agent</th>
+                                    <th>Specialization</th>
+                                    <th>Status</th>
+                                    <th>Listings</th>
+                                    <th>Active</th>
+                                    <th>Deals</th>
+                                    <th>Sales Volume</th>
+                                    <th>Commission</th>
+                                    <th>Avg Deal</th>
+                                    <th>Appointments</th>
+                                    <th>Completed</th>
+                                    <th>Conversion</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for agent in agents_data %}
+                                <tr>
+                                    <td>
+                                        <div class="rank-badge rank-{{ loop.index if loop.index <= 3 else 'other' }} rank-other">
+                                            {{ loop.index }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <strong>{{ agent.agent_name }}</strong><br>
+                                        <small class="text-muted">{{ agent.email }}</small>
+                                    </td>
+                                    <td>{{ agent.specialization or 'General' }}</td>
+                                    <td>
+                                        {% if agent.status == 'Active' %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% elif agent.status == 'On Leave' %}
+                                            <span class="badge bg-warning">On Leave</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ agent.total_listings }}</td>
+                                    <td>{{ agent.active_listings }}</td>
+                                    <td class="text-primary fw-bold">{{ agent.total_deals }}</td>
+                                    <td class="text-success fw-bold">${{ "{:,.0f}".format(agent.total_sales) }}</td>
+                                    <td class="text-info fw-bold">${{ "{:,.0f}".format(agent.total_commission) }}</td>
+                                    <td>${{ "{:,.0f}".format(agent.avg_deal_size) }}</td>
+                                    <td>{{ agent.total_appointments }}</td>
+                                    <td>{{ agent.completed_appointments }}</td>
+                                    <td>
+                                        {% set conversion = agent.conversion_rate %}
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                                <div class="progress-bar {% if conversion >= 50 %}bg-success{% elif conversion >= 30 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                                     role="progressbar" 
+                                                     style="width: {{ [conversion, 100]|min }}%">
+                                                </div>
+                                            </div>
+                                            <span class="badge {% if conversion >= 50 %}bg-success{% elif conversion >= 30 %}bg-warning{% else %}bg-danger{% endif %}">
+                                                {{ "%.1f"|format(conversion) }}%
+                                            </span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="13" class="text-center py-4">
+                                        <i class="bi bi-exclamation-circle display-4 text-muted"></i>
+                                        <p class="mt-2">No agent performance data available</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Agent Performance Charts -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Top 10 Agents by Sales Volume</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="topAgentsChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Conversion Rate Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="conversionChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Agent Insights -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="bi bi-lightbulb"></i> Agent Performance Insights</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <div class="d-flex">
+                                <i class="bi bi-trophy-fill text-warning me-3 fs-1"></i>
+                                <div>
+                                    <h6>Top Performer</h6>
+                                    <p class="mb-0">
+                                        {% if agents_data %}
+                                            {% set top_agent = agents_data|sort(attribute='total_sales', reverse=true)|first %}
+                                            <strong>{{ top_agent.agent_name }}</strong><br>
+                                            <small>${{ "{:,.0f}".format(top_agent.total_sales) }} in sales</small>
+                                        {% else %}
+                                            No data available
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="d-flex">
+                                <i class="bi bi-arrow-up-circle-fill text-success me-3 fs-1"></i>
+                                <div>
+                                    <h6>Highest Conversion</h6>
+                                    <p class="mb-0">
+                                        {% if agents_data %}
+                                            {% set best_conversion = agents_data|sort(attribute='conversion_rate', reverse=true)|first %}
+                                            <strong>{{ best_conversion.agent_name }}</strong><br>
+                                            <small>{{ "%.1f"|format(best_conversion.conversion_rate) }}% conversion</small>
+                                        {% else %}
+                                            No data available
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="d-flex">
+                                <i class="bi bi-calendar-check-fill text-info me-3 fs-1"></i>
+                                <div>
+                                    <h6>Most Appointments</h6>
+                                    <p class="mb-0">
+                                        {% if agents_data %}
+                                            {% set busy_agent = agents_data|sort(attribute='total_appointments', reverse=true)|first %}
+                                            <strong>{{ busy_agent.agent_name }}</strong><br>
+                                            <small>{{ busy_agent.total_appointments }} appointments</small>
+                                        {% else %}
+                                            No data available
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="d-flex">
+                                <i class="bi bi-star-fill text-warning me-3 fs-1"></i>
+                                <div>
+                                    <h6>Rising Star</h6>
+                                    <p class="mb-0">
+                                        {% if agents_data and agents_data|length > 1 %}
+                                            {% set filtered = agents_data|selectattr('total_deals', '>', 0)|list %}
+                                            {% if filtered %}
+                                                {% set new_agents = filtered|sort(attribute='hire_date', reverse=true) %}
+                                                {% set rising = new_agents[0] if new_agents else filtered[0] %}
+                                                <strong>{{ rising.agent_name }}</strong><br>
+                                                <small>Hired {{ rising.hire_date }}</small>
+                                            {% else %}
+                                                No data available
+                                            {% endif %}
+                                        {% else %}
+                                            No data available
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Specialization Breakdown -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-tags"></i> Performance by Specialization</h5>
+                </div>
+                <div class="card-body">
+                    {% set specializations = {} %}
+                    {% for agent in agents_data %}
+                        {% set spec = agent.specialization or 'General' %}
+                        {% if spec in specializations %}
+                            {% set _ = specializations[spec].update({
+                                'count': specializations[spec].count + 1,
+                                'deals': specializations[spec].deals + agent.total_deals,
+                                'sales': specializations[spec].sales + agent.total_sales,
+                                'commission': specializations[spec].commission + agent.total_commission
+                            }) %}
+                        {% else %}
+                            {% set _ = specializations.update({
+                                spec: {
+                                    'count': 1,
+                                    'deals': agent.total_deals,
+                                    'sales': agent.total_sales,
+                                    'commission': agent.total_commission
+                                }
+                            }) %}
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Specialization</th>
+                                    <th>Agents</th>
+                                    <th>Total Deals</th>
+                                    <th>Total Sales</th>
+                                    <th>Total Commission</th>
+                                    <th>Avg Deals/Agent</th>
+                                    <th>Avg Sales/Agent</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for spec, data in specializations.items() %}
+                                <tr>
+                                    <td><strong>{{ spec }}</strong></td>
+                                    <td>{{ data.count }}</td>
+                                    <td>{{ data.deals }}</td>
+                                    <td>${{ "{:,.0f}".format(data.sales) }}</td>
+                                    <td>${{ "{:,.0f}".format(data.commission) }}</td>
+                                    <td>{{ "%.1f"|format(data.deals / data.count) }}</td>
+                                    <td>${{ "{:,.0f}".format(data.sales / data.count) }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center">No specialization data available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Monthly Trend Chart
+        const trendCtx = document.getElementById('monthlyTrendChart').getContext('2d');
+        const months = {{ monthly_trend|map(attribute='month')|list|tojson }};
+        const deals = {{ monthly_trend|map(attribute='deals')|list|tojson }};
+        const volumes = {{ monthly_trend|map(attribute='volume')|list|tojson }};
+        
+        if (months.length > 0) {
+            new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        {
+                            label: 'Deals',
+                            data: deals,
+                            borderColor: 'rgb(40, 167, 69)',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            tension: 0.1,
+                            yAxisID: 'y',
+                            fill: true
+                        },
+                        {
+                            label: 'Volume ($)',
+                            data: volumes,
+                            borderColor: 'rgb(54, 162, 235)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            tension: 0.1,
+                            yAxisID: 'y1',
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Number of Deals'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Volume ($)'
+                            },
+                            grid: {
+                                drawOnChartArea: false,
+                            },
+                        }
+                    }
+                }
+            });
+        } else {
+            trendCtx.font = "16px Arial";
+            trendCtx.fillStyle = "#999";
+            trendCtx.textAlign = "center";
+            trendCtx.fillText("No trend data available", trendCtx.canvas.width/2, 100);
+        }
+
+        // Top Agents Chart
+        const topCtx = document.getElementById('topAgentsChart').getContext('2d');
+        const topAgents = {{ agents_data[:10]|map(attribute='agent_name')|list|tojson }};
+        const topSales = {{ agents_data[:10]|map(attribute='total_sales')|list|tojson }};
+        
+        if (topAgents.length > 0) {
+            new Chart(topCtx, {
+                type: 'bar',
+                data: {
+                    labels: topAgents,
+                    datasets: [{
+                        label: 'Sales Volume',
+                        data: topSales,
+                        backgroundColor: 'rgba(40, 167, 69, 0.7)',
+                        borderColor: 'rgb(40, 167, 69)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Sales Volume ($)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        } else {
+            topCtx.font = "16px Arial";
+            topCtx.fillStyle = "#999";
+            topCtx.textAlign = "center";
+            topCtx.fillText("No agent data available", topCtx.canvas.width/2, 150);
+        }
+
+        // Conversion Distribution Chart
+        const convCtx = document.getElementById('conversionChart').getContext('2d');
+        
+        // Categorize agents by conversion rate
+        let highConv = 0, mediumConv = 0, lowConv = 0;
+        {% for agent in agents_data %}
+            {% if agent.conversion_rate >= 50 %}
+                highConv++;
+            {% elif agent.conversion_rate >= 30 %}
+                mediumConv++;
+            {% else %}
+                lowConv++;
+            {% endif %}
+        {% endfor %}
+        
+        if (highConv > 0 || mediumConv > 0 || lowConv > 0) {
+            new Chart(convCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['High Conversion (≥50%)', 'Medium Conversion (30-49%)', 'Low Conversion (<30%)'],
+                    datasets: [{
+                        data: [highConv, mediumConv, lowConv],
+                        backgroundColor: [
+                            'rgba(40, 167, 69, 0.8)',
+                            'rgba(255, 193, 7, 0.8)',
+                            'rgba(220, 53, 69, 0.8)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        } else {
+            convCtx.font = "16px Arial";
+            convCtx.fillStyle = "#999";
+            convCtx.textAlign = "center";
+            convCtx.fillText("No conversion data available", convCtx.canvas.width/2, 150);
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}My Appointments - Real Estate Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>My Appointments</h1>
+    
+    <!-- Filter Tabs -->
+    <ul class="nav nav-tabs mb-4" id="appointmentTabs" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link active" id="upcoming-tab" data-bs-toggle="tab" data-bs-target="#upcoming" type="button" role="tab">
+                Upcoming
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" id="past-tab" data-bs-toggle="tab" data-bs-target="#past" type="button" role="tab">
+                Past
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" id="cancelled-tab" data-bs-toggle="tab" data-bs-target="#cancelled" type="button" role="tab">
+                Cancelled
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Upcoming Appointments -->
+        <div class="tab-pane fade show active" id="upcoming" role="tabpanel">
+            {% set upcoming = appointments|selectattr('status', 'equalto', 'Scheduled')|list %}
+            {% if upcoming %}
+                {% for appointment in upcoming %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h5>{{ appointment.appointment_type }}</h5>
+                                <p class="mb-1">
+                                    <strong>Property:</strong>
+                                    <a href="{{ url_for('property_detail', property_id=appointment.listing.property_id) }}">
+                                        {{ appointment.listing.property.address }}, {{ appointment.listing.property.city }}
+                                    </a>
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Date & Time:</strong> {{ appointment.appointment_date.strftime('%B %d, %Y') }} at {{ appointment.appointment_time.strftime('%I:%M %p') }}
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Agent:</strong> {{ appointment.agent.full_name() }}
+                                </p>
+                                {% if appointment.notes %}
+                                <p class="mb-1"><strong>Notes:</strong> {{ appointment.notes }}</p>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <span class="badge bg-success mb-2">Scheduled</span><br>
+                                <button class="btn btn-sm btn-danger mt-2" onclick="cancelAppointment({{ appointment.appointment_id }})">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-calendar-x display-1 text-muted"></i>
+                    <h3 class="mt-3">No Upcoming Appointments</h3>
+                    <p class="text-muted">Browse properties and schedule a viewing</p>
+                    <a href="{{ url_for('properties') }}" class="btn btn-primary">Browse Properties</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Past Appointments -->
+        <div class="tab-pane fade" id="past" role="tabpanel">
+            {% set past = appointments|selectattr('status', 'equalto', 'Completed')|list %}
+            {% if past %}
+                {% for appointment in past %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-10">
+                                <h5>{{ appointment.appointment_type }}</h5>
+                                <p class="mb-1">
+                                    <strong>Property:</strong>
+                                    <a href="{{ url_for('property_detail', property_id=appointment.listing.property_id) }}">
+                                        {{ appointment.listing.property.address }}
+                                    </a>
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Date:</strong> {{ appointment.appointment_date.strftime('%B %d, %Y') }} at {{ appointment.appointment_time.strftime('%I:%M %p') }}
+                                </p>
+                                <p class="mb-1"><strong>Agent:</strong> {{ appointment.agent.full_name() }}</p>
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <span class="badge bg-secondary">Completed</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted text-center py-5">No past appointments</p>
+            {% endif %}
+        </div>
+
+        <!-- Cancelled Appointments -->
+        <div class="tab-pane fade" id="cancelled" role="tabpanel">
+            {% set cancelled = appointments|selectattr('status', 'in', ['Cancelled', 'No Show'])|list %}
+            {% if cancelled %}
+                {% for appointment in cancelled %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-10">
+                                <h5>{{ appointment.appointment_type }}</h5>
+                                <p class="mb-1">
+                                    <strong>Property:</strong>
+                                    <a href="{{ url_for('property_detail', property_id=appointment.listing.property_id) }}">
+                                        {{ appointment.listing.property.address }}
+                                    </a>
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Date:</strong> {{ appointment.appointment_date.strftime('%B %d, %Y') }} at {{ appointment.appointment_time.strftime('%I:%M %p') }}
+                                </p>
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <span class="badge bg-danger">{{ appointment.status }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted text-center py-5">No cancelled appointments</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function cancelAppointment(appointmentId) {
+        if (confirm('Are you sure you want to cancel this appointment?')) {
+            fetch('/appointment/cancel/' + appointmentId, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Failed to cancel appointment');
+                }
+            });
+        }
+    }
+</script>
+{% endblock %}

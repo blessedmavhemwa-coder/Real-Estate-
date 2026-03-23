@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Agent Dashboard - Real Estate Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Agent Dashboard</h1>
+    <p>Welcome back, {{ agent.full_name() }}!</p>
+    
+    <div class="row">
+        <!-- Active Listings -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-tag"></i> Your Active Listings</h5>
+                </div>
+                <div class="card-body">
+                    {% if active_listings %}
+                        <div class="list-group">
+                            {% for listing in active_listings %}
+                            <a href="{{ url_for('property_detail', property_id=listing.property_id) }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ listing.property.address }}</h6>
+                                    <small>${{ "{:,.0f}".format(listing.list_price) }}</small>
+                                </div>
+                                <small class="text-muted">
+                                    {{ listing.property.city }} | 
+                                    {{ listing.days_on_market() }} days on market |
+                                    {{ listing.get_appointments_count() }} appointments
+                                </small>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No active listings</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Recent Transactions -->
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-cash"></i> Recent Transactions</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_transactions %}
+                        <div class="list-group">
+                            {% for transaction in recent_transactions %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ transaction.listing.property.address }}</h6>
+                                    <small>${{ "{:,.0f}".format(transaction.sale_price) }}</small>
+                                </div>
+                                <small class="text-muted">
+                                    {{ transaction.transaction_date.strftime('%Y-%m-%d') }} |
+                                    Commission: ${{ "{:,.0f}".format(transaction.commission_amount) }}
+                                </small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No recent transactions</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Upcoming Appointments -->
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="bi bi-calendar"></i> Upcoming Appointments</h5>
+                </div>
+                <div class="card-body">
+                    {% if upcoming_appointments %}
+                        {% for appointment in upcoming_appointments %}
+                        <div class="card mb-2">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <h6>{{ appointment.appointment_type }}</h6>
+                                    <span class="badge bg-{{ 'success' if appointment.status == 'Scheduled' else 'secondary' }}">
+                                        {{ appointment.status }}
+                                    </span>
+                                </div>
+                                <p class="mb-1">
+                                    <strong>Property:</strong> 
+                                    <a href="{{ url_for('property_detail', property_id=appointment.listing.property_id) }}">
+                                        {{ appointment.listing.property.address }}
+                                    </a>
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Client:</strong> {{ appointment.client.full_name() }}<br>
+                                    <strong>Date:</strong> {{ appointment.appointment_date.strftime('%Y-%m-%d') }} at {{ appointment.appointment_time.strftime('%H:%M') }}
+                                </p>
+                                {% if appointment.notes %}
+                                <small class="text-muted">Notes: {{ appointment.notes }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">No upcoming appointments</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Performance Stats -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Your Performance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <h3>{{ active_listings|length }}</h3>
+                            <small>Active Listings</small>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <h3>{{ recent_transactions|length }}</h3>
+                            <small>Recent Deals</small>
+                        </div>
+                        <div class="col-6">
+                            <h3>${{ "{:,.0f}".format(agent.get_total_sales()) }}</h3>
+                            <small>Total Sales</small>
+                        </div>
+                        <div class="col-6">
+                            <h3>{{ agent.commission_rate * 100 }}%</h3>
+                            <small>Commission Rate</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

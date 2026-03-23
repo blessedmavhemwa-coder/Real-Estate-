@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Schedule Appointment - Real Estate Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="bi bi-calendar-plus"></i> Schedule Appointment</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <h6>Property: {{ listing.property.address }}</h6>
+                        <p class="mb-0">Agent: {{ listing.agent.full_name() }}</p>
+                    </div>
+                    
+                    <form method="POST" action="{{ request.url }}">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            <label for="appointment_type" class="form-label">Appointment Type *</label>
+                            {{ form.appointment_type(class="form-select") }}
+                            {% if form.appointment_type.errors %}
+                                {% for error in form.appointment_type.errors %}
+                                    <small class="text-danger">{{ error }}</small>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="appointment_date" class="form-label">Date *</label>
+                                {{ form.appointment_date(class="form-control", type="date", min=now().strftime('%Y-%m-%d')) }}
+                                {% if form.appointment_date.errors %}
+                                    {% for error in form.appointment_date.errors %}
+                                        <small class="text-danger">{{ error }}</small>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="appointment_time" class="form-label">Time *</label>
+                                <select class="form-control" id="appointment_time" name="appointment_time" required>
+                                    <option value="">Select time</option>
+                                    <option value="09:00">9:00 AM</option>
+                                    <option value="10:00">10:00 AM</option>
+                                    <option value="11:00">11:00 AM</option>
+                                    <option value="12:00">12:00 PM</option>
+                                    <option value="13:00">1:00 PM</option>
+                                    <option value="14:00">2:00 PM</option>
+                                    <option value="15:00">3:00 PM</option>
+                                    <option value="16:00">4:00 PM</option>
+                                    <option value="17:00">5:00 PM</option>
+                                </select>
+                                {% if form.appointment_time.errors %}
+                                    {% for error in form.appointment_time.errors %}
+                                        <small class="text-danger">{{ error }}</small>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Additional Notes</label>
+                            {{ form.notes(class="form-control", rows="3", placeholder="Any special requests or questions?") }}
+                        </div>
+                        
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            Please arrive 5-10 minutes before your scheduled time. If you need to cancel, please do so at least 2 hours in advance.
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Schedule Appointment
+                            </button>
+                            <a href="{{ url_for('property_detail', property_id=listing.property_id) }}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Back to Property
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Set min date to today
+    document.addEventListener('DOMContentLoaded', function() {
+        const dateInput = document.querySelector('input[type="date"]');
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.min = today;
+    });
+</script>
+{% endblock %}

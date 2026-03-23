@@ -1,0 +1,796 @@
+{% extends "base.html" %}
+
+{% block title %}Property Report - Real Estate Management System{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.css">
+<style>
+    .property-card {
+        transition: transform 0.2s;
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .property-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+    .summary-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+        margin-bottom: 0;
+    }
+    .summary-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .status-badge {
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    .status-available {
+        background-color: #28a745;
+        color: white;
+    }
+    .status-pending {
+        background-color: #ffc107;
+        color: black;
+    }
+    .status-sold {
+        background-color: #dc3545;
+        color: white;
+    }
+    .status-rented {
+        background-color: #17a2b8;
+        color: white;
+    }
+    .table-property {
+        font-size: 0.95rem;
+    }
+    .table-property th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    .price-trend-up {
+        color: #28a745;
+        font-weight: bold;
+    }
+    .price-trend-down {
+        color: #dc3545;
+        font-weight: bold;
+    }
+    .market-indicator {
+        height: 10px;
+        width: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+    }
+    .indicator-hot {
+        background-color: #dc3545;
+    }
+    .indicator-warm {
+        background-color: #fd7e14;
+    }
+    .indicator-cool {
+        background-color: #28a745;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Header with navigation -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1><i class="bi bi-building text-info"></i> Property Inventory & Market Report</h1>
+                <div>
+                    <a href="{{ url_for('reports') }}" class="btn btn-outline-secondary me-2">
+                        <i class="bi bi-arrow-left"></i> Back to Reports
+                    </a>
+                    <a href="{{ url_for('reports_export', report_type='properties') }}" class="btn btn-success">
+                        <i class="bi bi-download"></i> Export CSV
+                    </a>
+                </div>
+            </div>
+            <p class="lead text-muted">Comprehensive property inventory analysis and market trends</p>
+        </div>
+    </div>
+
+    <!-- Key Property Statistics -->
+    <div class="row mb-4">
+        {% set total_properties = inventory|sum(attribute='total') if inventory else 0 %}
+        {% set total_available = inventory|sum(attribute='available') if inventory else 0 %}
+        {% set total_types = inventory|length if inventory else 0 %}
+
+        <div class="col-md-3 mb-3">
+            <div class="card property-card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Total Properties</h6>
+                            <p class="summary-value">{{ total_properties }}</p>
+                            <small>Across {{ total_types }} property types</small>
+                        </div>
+                        <i class="bi bi-house-door display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card property-card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Available Properties</h6>
+                            <p class="summary-value">{{ total_available }}</p>
+                            <small>{% if total_properties > 0 %}{{ "%.1f"|format(total_available / total_properties * 100) }}{% else %}0{% endif %}% of inventory</small>
+                        </div>
+                        <i class="bi bi-check-circle display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card property-card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Avg Square Meters</h6>
+                            <p class="summary-value">
+                                {% if inventory and inventory|length > 0 %}
+                                    {% set total_size = 0 %}
+                                    {% set count = 0 %}
+                                    {% for item in inventory %}
+                                        {% if item.avg_size %}
+                                            {% set total_size = total_size + item.avg_size %}
+                                            {% set count = count + 1 %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if count > 0 %}
+                                        {{ "%.0f"|format(total_size / count) }} m²
+                                    {% else %}
+                                        0 m²
+                                    {% endif %}
+                                {% else %}
+                                    0 m²
+                                {% endif %}
+                            </p>
+                            <small>Average property size</small>
+                        </div>
+                        <i class="bi bi-arrows-angle-expand display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card property-card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="summary-label">Avg Year Built</h6>
+                            <p class="summary-value">
+                                {% if inventory and inventory|length > 0 %}
+                                    {% set total_year = 0 %}
+                                    {% set count = 0 %}
+                                    {% for item in inventory %}
+                                        {% if item.avg_year %}
+                                            {% set total_year = total_year + item.avg_year %}
+                                            {% set count = count + 1 %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if count > 0 %}
+                                        {{ "%.0f"|format(total_year / count) }}
+                                    {% else %}
+                                        0
+                                    {% endif %}
+                                {% else %}
+                                    0
+                                {% endif %}
+                            </p>
+                            <small>Average property age:
+                                {% if inventory and inventory|length > 0 %}
+                                    {% set total_year = 0 %}
+                                    {% set count = 0 %}
+                                    {% for item in inventory %}
+                                        {% if item.avg_year %}
+                                            {% set total_year = total_year + item.avg_year %}
+                                            {% set count = count + 1 %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if count > 0 %}
+                                        {{ 2025 - (total_year / count)|int }} years
+                                    {% else %}
+                                        0 years
+                                    {% endif %}
+                                {% else %}
+                                    0 years
+                                {% endif %}
+                            </small>
+                        </div>
+                        <i class="bi bi-calendar display-4 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Property Type Distribution Charts -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Property Type Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="propertyTypeChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Property Status by Type</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="propertyStatusChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Property Inventory Table -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="bi bi-table"></i> Property Inventory Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover table-property">
+                            <thead>
+                                <tr>
+                                    <th>Property Type</th>
+                                    <th>Total</th>
+                                    <th>Available</th>
+                                    <th>Pending</th>
+                                    <th>Sold</th>
+                                    <th>Rented</th>
+                                    <th>Avg Size (m²)</th>
+                                    <th>Avg Year</th>
+                                    <th>Availability Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for type in inventory %}
+                                <tr>
+                                    <td><strong>{{ type.property_type }}</strong></td>
+                                    <td>{{ type.total }}</td>
+                                    <td class="text-success">{{ type.available }}</td>
+                                    <td class="text-warning">{{ type.pending }}</td>
+                                    <td class="text-danger">{{ type.sold }}</td>
+                                    <td class="text-info">{{ type.rented }}</td>
+                                    <td>{{ "%.0f"|format(type.avg_size) if type.avg_size else 0 }} m²</td>
+                                    <td>{{ "%.0f"|format(type.avg_year) if type.avg_year else 0 }}</td>
+                                    <td>
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar bg-success"
+                                                 role="progressbar"
+                                                 style="width: {{ (type.available / type.total * 100) if type.total and type.total > 0 else 0 }}%">
+                                                {{ "%.1f"|format((type.available / type.total * 100) if type.total and type.total > 0 else 0) }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="9" class="text-center py-4">
+                                        <i class="bi bi-exclamation-circle display-4 text-muted"></i>
+                                        <p class="mt-2">No property inventory data available</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="table-dark">
+                                <tr>
+                                    <th>Total</th>
+                                    <th>{{ inventory|sum(attribute='total') if inventory else 0 }}</th>
+                                    <th>{{ inventory|sum(attribute='available') if inventory else 0 }}</th>
+                                    <th>{{ inventory|sum(attribute='pending') if inventory else 0 }}</th>
+                                    <th>{{ inventory|sum(attribute='sold') if inventory else 0 }}</th>
+                                    <th>{{ inventory|sum(attribute='rented') if inventory else 0 }}</th>
+                                    <th>
+                                        {% if inventory and inventory|length > 0 %}
+                                            {% set total_size = 0 %}
+                                            {% set count = 0 %}
+                                            {% for item in inventory %}
+                                                {% if item.avg_size %}
+                                                    {% set total_size = total_size + item.avg_size %}
+                                                    {% set count = count + 1 %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            {% if count > 0 %}
+                                                {{ "%.0f"|format(total_size / count) }} m²
+                                            {% else %}
+                                                0 m²
+                                            {% endif %}
+                                        {% else %}
+                                            0 m²
+                                        {% endif %}
+                                    </th>
+                                    <th>
+                                        {% if inventory and inventory|length > 0 %}
+                                            {% set total_year = 0 %}
+                                            {% set count = 0 %}
+                                            {% for item in inventory %}
+                                                {% if item.avg_year %}
+                                                    {% set total_year = total_year + item.avg_year %}
+                                                    {% set count = count + 1 %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            {% if count > 0 %}
+                                                {{ "%.0f"|format(total_year / count) }}
+                                            {% else %}
+                                                0
+                                            {% endif %}
+                                        {% else %}
+                                            0
+                                        {% endif %}
+                                    </th>
+                                    <th>
+                                        {% set total_prop = inventory|sum(attribute='total') if inventory else 0 %}
+                                        {% set total_avail = inventory|sum(attribute='available') if inventory else 0 %}
+                                        {{ "%.1f"|format((total_avail / total_prop * 100) if total_prop and total_prop > 0 else 0) }}%
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Price Analysis by City -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-geo-alt"></i> Price Analysis by City</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>City</th>
+                                    <th>Property Type</th>
+                                    <th>Listings</th>
+                                    <th>Min Price</th>
+                                    <th>Avg Price</th>
+                                    <th>Max Price</th>
+                                    <th>Price/m²</th>
+                                    <th>Price Range</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in price_analysis %}
+                                <tr>
+                                    <td><strong>{{ item.city }}</strong></td>
+                                    <td>{{ item.property_type }}</td>
+                                    <td>{{ item.listing_count }}</td>
+                                    <td>${{ "{:,.0f}".format(item.min_price) if item.min_price else 0 }}</td>
+                                    <td>${{ "{:,.0f}".format(item.avg_price) if item.avg_price else 0 }}</td>
+                                    <td>${{ "{:,.0f}".format(item.max_price) if item.max_price else 0 }}</td>
+                                    <td>${{ "{:,.0f}".format(item.avg_price_per_sqm) if item.avg_price_per_sqm else 0 }}/m²</td>
+                                    <td>
+                                        {% if item.avg_price and item.avg_price > 0 %}
+                                            {% set price_range = ((item.max_price - item.min_price) / item.avg_price * 100) if item.max_price and item.min_price else 0 %}
+                                            <div class="progress" style="height: 8px;">
+                                                <div class="progress-bar bg-info"
+                                                     role="progressbar"
+                                                     style="width: {{ [price_range, 100]|min }}%">
+                                                </div>
+                                            </div>
+                                            <small>{{ "%.0f"|format(price_range) }}% variance</small>
+                                        {% else %}
+                                            <small>N/A</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="8" class="text-center py-4">
+                                        <i class="bi bi-exclamation-circle display-4 text-muted"></i>
+                                        <p class="mt-2">No price analysis data available</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Market Trends and Geographic Distribution -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Market Trends</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Property Type</th>
+                                    <th>Avg Days on Market</th>
+                                    <th>Total Listings</th>
+                                    <th>Sold Count</th>
+                                    <th>Sell-Through Rate</th>
+                                    <th>Market Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for trend in market_trends %}
+                                <tr>
+                                    <td><strong>{{ trend.property_type }}</strong></td>
+                                    <td>
+                                        {% if trend.avg_days_on_market %}
+                                            {{ "%.0f"|format(trend.avg_days_on_market) }} days
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ trend.total_listings }}</td>
+                                    <td>{{ trend.sold_count }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                                <div class="progress-bar bg-success"
+                                                     role="progressbar"
+                                                     style="width: {{ trend.sell_through_rate }}%">
+                                                </div>
+                                            </div>
+                                            <span>{{ "%.1f"|format(trend.sell_through_rate) }}%</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if trend.sell_through_rate >= 70 %}
+                                            <span class="market-indicator indicator-hot"></span> Hot Market
+                                        {% elif trend.sell_through_rate >= 40 %}
+                                            <span class="market-indicator indicator-warm"></span> Warm Market
+                                        {% else %}
+                                            <span class="market-indicator indicator-cool"></span> Cool Market
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-4">
+                                        No market trend data available
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-map"></i> Geographic Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="geoChart" height="250"></canvas>
+
+                    <div class="table-responsive mt-4">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>City</th>
+                                    <th>Total Properties</th>
+                                    <th>Available</th>
+                                    <th>Availability %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for city in geo_distribution %}
+                                <tr>
+                                    <td><strong>{{ city.city }}</strong></td>
+                                    <td>{{ city.property_count }}</td>
+                                    <td class="text-success">{{ city.available_count }}</td>
+                                    <td>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar bg-success"
+                                                 role="progressbar"
+                                                 style="width: {{ (city.available_count / city.property_count * 100) if city.property_count and city.property_count > 0 else 0 }}%">
+                                            </div>
+                                        </div>
+                                        <small>{{ "%.1f"|format((city.available_count / city.property_count * 100) if city.property_count and city.property_count > 0 else 0) }}%</small>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center">No geographic data available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Market Insights -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="bi bi-lightbulb"></i> Market Insights</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-3 fs-1"></i>
+                                <div>
+                                    <h6>Best Selling Property Type</h6>
+                                    <p class="mb-0">
+                                        {% if market_trends %}
+                                            {% set best_seller = {'rate': 0, 'type': 'None'} %}
+                                            {% for trend in market_trends %}
+                                                {% if trend.sell_through_rate > best_seller.rate %}
+                                                    {% set best_seller = {'rate': trend.sell_through_rate, 'type': trend.property_type} %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            <strong>{{ best_seller.type }}</strong> with
+                                            {{ "%.1f"|format(best_seller.rate) }}% sell-through rate
+                                        {% else %}
+                                            No data available
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-3 fs-1"></i>
+                                <div>
+                                    <h6>Fastest Moving Market</h6>
+                                    <p class="mb-0">
+                                        {% if market_trends %}
+                                            {% set fastest = {'days': 9999, 'type': 'None'} %}
+                                            {% for trend in market_trends %}
+                                                {% if trend.avg_days_on_market and trend.avg_days_on_market < fastest.days %}
+                                                    {% set fastest = {'days': trend.avg_days_on_market, 'type': trend.property_type} %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            <strong>{{ fastest.type }}</strong> sells in
+                                            {{ "%.0f"|format(fastest.days) }} days avg
+                                        {% else %}
+                                            No data available
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="d-flex">
+                                <i class="bi bi-check-circle-fill text-success me-3 fs-1"></i>
+                                <div>
+                                    <h6>Most Available Inventory</h6>
+                                    <p class="mb-0">
+                                        {% if geo_distribution %}
+                                            {% set most_available = {'count': 0, 'city': 'None'} %}
+                                            {% for city in geo_distribution %}
+                                                {% if city.available_count > most_available.count %}
+                                                    {% set most_available = {'count': city.available_count, 'city': city.city} %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            <strong>{{ most_available.city }}</strong> with
+                                            {{ most_available.count }} available properties
+                                        {% else %}
+                                            No data available
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Property Type Distribution Chart (Pie)
+        const typeCtx = document.getElementById('propertyTypeChart').getContext('2d');
+
+        // Prepare data
+        const propertyTypes = {{ inventory|map(attribute='property_type')|list|tojson }};
+        const propertyCounts = {{ inventory|map(attribute='total')|list|tojson }};
+
+        if (propertyTypes.length > 0) {
+            new Chart(typeCtx, {
+                type: 'pie',
+                data: {
+                    labels: propertyTypes,
+                    datasets: [{
+                        data: propertyCounts,
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(40, 167, 69, 0.8)',
+                            'rgba(255, 193, 7, 0.8)',
+                            'rgba(153, 102, 255, 0.8)',
+                            'rgba(255, 99, 132, 0.8)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 15
+                            }
+                        }
+                    }
+                }
+            });
+        } else {
+            typeCtx.font = "16px Arial";
+            typeCtx.fillStyle = "#999";
+            typeCtx.textAlign = "center";
+            typeCtx.fillText("No property type data available", typeCtx.canvas.width/2, 100);
+        }
+
+        // Property Status Chart (Stacked Bar)
+        const statusCtx = document.getElementById('propertyStatusChart').getContext('2d');
+
+        if (propertyTypes.length > 0) {
+            const availableData = {{ inventory|map(attribute='available')|list|tojson }};
+            const pendingData = {{ inventory|map(attribute='pending')|list|tojson }};
+            const soldData = {{ inventory|map(attribute='sold')|list|tojson }};
+            const rentedData = {{ inventory|map(attribute='rented')|list|tojson }};
+
+            new Chart(statusCtx, {
+                type: 'bar',
+                data: {
+                    labels: propertyTypes,
+                    datasets: [
+                        {
+                            label: 'Available',
+                            data: availableData,
+                            backgroundColor: 'rgba(40, 167, 69, 0.8)',
+                            stack: 'stack0'
+                        },
+                        {
+                            label: 'Pending',
+                            data: pendingData,
+                            backgroundColor: 'rgba(255, 193, 7, 0.8)',
+                            stack: 'stack0'
+                        },
+                        {
+                            label: 'Sold',
+                            data: soldData,
+                            backgroundColor: 'rgba(220, 53, 69, 0.8)',
+                            stack: 'stack0'
+                        },
+                        {
+                            label: 'Rented',
+                            data: rentedData,
+                            backgroundColor: 'rgba(23, 162, 184, 0.8)',
+                            stack: 'stack0'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of Properties'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        } else {
+            statusCtx.font = "16px Arial";
+            statusCtx.fillStyle = "#999";
+            statusCtx.textAlign = "center";
+            statusCtx.fillText("No property status data available", statusCtx.canvas.width/2, 100);
+        }
+
+        // Geographic Distribution Chart (Bar)
+        const geoctx = document.getElementById('geoChart').getContext('2d');
+
+        const cities = {{ geo_distribution|map(attribute='city')|list|tojson }};
+        const cityCounts = {{ geo_distribution|map(attribute='property_count')|list|tojson }};
+        const availableCounts = {{ geo_distribution|map(attribute='available_count')|list|tojson }};
+
+        if (cities.length > 0) {
+            new Chart(geoctx, {
+                type: 'bar',
+                data: {
+                    labels: cities,
+                    datasets: [
+                        {
+                            label: 'Total Properties',
+                            data: cityCounts,
+                            backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                        },
+                        {
+                            label: 'Available',
+                            data: availableCounts,
+                            backgroundColor: 'rgba(40, 167, 69, 0.8)',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of Properties'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        } else {
+            geoctx.font = "16px Arial";
+            geoctx.fillStyle = "#999";
+            geoctx.textAlign = "center";
+            geoctx.fillText("No geographic data available", geoctx.canvas.width/2, 100);
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Mavhemwa Real Estate {% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Hero Section -->
+    <div class="row mb-5">
+        <div class="col-md-8 mx-auto text-center">
+            <h1 class="display-4">Find Your Dream Property</h1>
+            <p class="lead">Browse through our extensive collection of properties for sale and rent</p>
+            <form action="{{ url_for('properties') }}" method="GET" class="row g-3 mt-4">
+                <div class="col-md-4">
+                    <select name="property_type" class="form-select">
+                        <option value="">All Types</option>
+                        <option value="Single Family">Single Family</option>
+                        <option value="Condo">Condo</option>
+                        <option value="Townhouse">Townhouse</option>
+                        <option value="Commercial">Commercial</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select name="city" class="form-select">
+                        <option value="">All Cities</option>
+                        {% for city in cities %}
+                        <option value="{{ city[0] }}">{{ city[0] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100">Search Properties</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row mb-5">
+        <div class="col-md-3">
+            <div class="card stat-card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-building display-4"></i>
+                    <h3>{{ total_properties }}</h3>
+                    <p>Total Properties</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card bg-success text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-tag display-4"></i>
+                    <h3>{{ active_listings }}</h3>
+                    <p>Active Listings</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-people display-4"></i>
+                    <h3>{{ total_agents }}</h3>
+                    <p>Expert Agents</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card bg-warning text-white">
+                <div class="card-body text-center">
+                    <i class="bi bi-calendar-check display-4"></i>
+                    <h3>24/7</h3>
+                    <p>Support Available</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Featured Properties -->
+    <h2 class="mb-4">Featured Properties</h2>
+    <div class="row">
+        {% for property in featured_properties %}
+        <div class="col-md-4 mb-4">
+            <div class="card property-card">
+                <img src="{{ url_for('static', filename='images/property-placeholder.jpg') }}" class="card-img-top" alt="Property" style="height: 200px; object-fit: cover;">
+                <div class="card-body">
+                    <h5 class="card-title">{{ property.address[:30] }}...</h5>
+                    <p class="text-muted">{{ property.city }}, {{ property.state }}</p>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span><i class="bi bi-grid"></i> {{ property.square_metres }} m²</span>
+                        <span><i class="bi bi-person"></i> {{ property.bedrooms or 'N/A' }} bd</span>
+                        <span><i class="bi bi-droplet"></i> {{ property.bathrooms or 'N/A' }} ba</span>
+                    </div>
+                    {% if property.get_current_listing() %}
+                    <h5 class="text-primary">${{ "{:,.0f}".format(property.get_current_listing().list_price) }}</h5>
+                    <small class="text-muted">{{ property.get_current_listing().listing_type }}</small>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-transparent">
+                    <a href="{{ url_for('property_detail', property_id=property.property_id) }}" class="btn btn-outline-primary w-100">View Details</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Why Choose Us -->
+    <div class="row mt-5 py-5 bg-light rounded">
+        <div class="col-md-12 text-center mb-4">
+            <h2>Why Choose Us</h2>
+        </div>
+        <div class="col-md-3 text-center">
+            <i class="bi bi-shield-check display-3 text-primary"></i>
+            <h5>Trusted Platform</h5>
+            <p>Verified listings and secure transactions</p>
+        </div>
+        <div class="col-md-3 text-center">
+            <i class="bi bi-people display-3 text-primary"></i>
+            <h5>Expert Agents</h5>
+            <p>Professional agents with local knowledge</p>
+        </div>
+        <div class="col-md-3 text-center">
+            <i class="bi bi-graph-up display-3 text-primary"></i>
+            <h5>Best Deals</h5>
+            <p>Competitive prices and flexible terms</p>
+        </div>
+        <div class="col-md-3 text-center">
+            <i class="bi bi-clock-history display-3 text-primary"></i>
+            <h5>24/7 Support</h5>
+            <p>Round-the-clock customer assistance</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
